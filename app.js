@@ -203,7 +203,7 @@ function entryRow(e,showParty){
 ACT.entry=d=>{const e=entries().find(x=>x.id===d.id);if(!e)return;
   const p=S.parties.find(x=>x.id===e.partyId);let det='';
   if(e.kind==='tx'){det=`<p>نوع: <b>${TXN[e.type][0]}</b></p>${p?`<p>طرف‌حساب: <b>${esc(p.name)}</b></p>`:''}<p>مبلغ: <b>${num(e.amount)} ریال</b> <span class="mut">(معادل ${toman(e.amount)})</span></p><p>تاریخ: ${jdate(e.ts)} ${jtime(e.ts)}</p><p>روش: ${e.method==='cheque'?'چک '+fa(e.cheque?.no||'')+' سررسید '+(e.cheque?jdate(e.cheque.due):''):(S.accounts.find(a=>a.id===e.accountId)?.name||'')}</p>${e.desc?`<p>توضیحات: ${esc(e.desc)}</p>`:''}${(e.images||[]).map(i=>`<img src="${i}" style="width:100%;border-radius:10px;margin:4px 0">`).join('')}`}
-  else{det=`<p>فاکتور ${e.kind==='sale'?'فروش':'خرید'} شماره ${fa(e.no)}</p><p>طرف‌حساب: <b>${esc(p?.name||'')}</b></p><p>تاریخ: ${jdate(e.ts)} ${jtime(e.ts)}</p><table style="width:100%;font-size:13px">${e.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${fa(i.qty)}×${num(i.fee)}</td><td>${num(itemTotal(i))}</td></tr>`).join('')}</table><p>جمع: <b>${num(e.total)} ریال</b> <span class="mut">(معادل ${toman(e.total)})</span></p>`}
+  else{det=`<p>فاکتور ${e.kind==='sale'?'فروش':'خرید'} شماره ${fa(e.no)}</p><p>طرف‌حساب: <b>${esc(p?.name||'')}</b></p><p>تاریخ: ${jdate(e.ts)} ${jtime(e.ts)}</p><table style="width:100%;font-size:13px">${e.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${fa(i.qty)} ${esc(i.unit||'')} × ${num(i.fee)}</td><td>${num(itemTotal(i))}</td></tr>`).join('')}</table><p>جمع: <b>${num(e.total)} ریال</b> <span class="mut">(معادل ${toman(e.total)})</span></p>`}
   sheet(`<h3>جزئیات</h3>${det}<div class="g2"><button class="btn" data-act="shareEntry" data-id="${e.id}">ارسال رسید / لینک</button><button class="btn red" data-act="delEntry" data-id="${e.id}" data-k="${e.kind}">حذف</button></div>`)};
 ACT.delEntry=d=>{if(!confirm('این مورد حذف شود؟'))return;if(d.k==='tx')S.txs=S.txs.filter(x=>x.id!==d.id);else S.invoices=S.invoices.filter(x=>x.id!==d.id);save();closeSheet();rerender();toast('حذف شد')};
 ACT.shareEntry=d=>{closeSheet();const e=entries().find(x=>x.id===d.id);if(e)successSheet(e,true)};
@@ -313,27 +313,27 @@ ACT.invNew=d=>{closeSheet();F={type:d.t,partyId:d.pid||'',date:Date.now(),no:S.i
 SCREENS.inv=()=>{const buy=F.type==='buy',tot=F.items.reduce((a,x)=>a+itemTotal(x),0);
   return`<div class="pg">`+hdr(buy?'خرید':'فروش',{white:true,extra:`<button class="hl" style="color:#4a4f6a" data-act="settings">${IC('gear',26)}</button>`})+dtCards(true)+partyBox()+
   `<div style="margin:6px 14px"><button class="btn" data-act="itemAdd" style="display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;font-size:16px"><span style="border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center">${IC('plus',18,2.4)}</span>اضافه کردن محصول</button></div>`+
-  (F.items.length?`<div style="margin-top:8px">${F.items.map((x,i)=>`<div class="er"><div style="flex:1"><div class="t1" style="color:#222" dir="auto">${esc(x.name)}</div><div class="t2">${fa(x.qty)} × ${num(x.fee)} ریال${x.discAmt?' · تخفیف '+num(x.discAmt):''}</div><div class="t3">جمع ${num(itemTotal(x))} ریال · معادل ${toman(itemTotal(x))}</div></div><button class="bk" style="color:#d9364b" data-act="itemDel" data-i="${i}">🗑</button></div>`).join('')}</div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>مبلغ کل ${buy?'خرید':'فروش'}</b><div style="text-align:left"><b>${num(tot)} ریال</b><div class="mut" style="font-size:11px">معادل ${toman(tot)}</div></div></div></div>`:'')+
+  (F.items.length?`<div style="margin-top:8px">${F.items.map((x,i)=>`<div class="er"><div style="flex:1"><div class="t1" style="color:#222" dir="auto">${esc(x.name)}</div><div class="t2">${fa(x.qty)} ${esc(x.unit||'')} × ${num(x.fee)} ریال${x.discAmt?' · تخفیف '+num(x.discAmt):''}</div><div class="t3">جمع ${num(itemTotal(x))} ریال · معادل ${toman(itemTotal(x))}</div></div><button class="bk" style="color:#d9364b" data-act="itemDel" data-i="${i}">🗑</button></div>`).join('')}</div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>مبلغ کل ${buy?'خرید':'فروش'}</b><div style="text-align:left"><b>${num(tot)} ریال</b><div class="mut" style="font-size:11px">معادل ${toman(tot)}</div></div></div></div>`:'')+
   `<div class="bottom"><button class="btn" data-act="invSave">ثبت</button></div></div>`};
 ACT.itemDel=d=>{F.items.splice(+d.i,1);rerender()};
 INP.nfi=(v,el)=>{const n=en(v).replace(/\D/g,'');el.value=n?fa(Number(n).toLocaleString('en')):'';IT[el.dataset.f]=n?Number(n):0;itCalc(el.dataset.f)};
 INP.qi=(v,el)=>{const n=en(v).replace(/[^\d.]/g,'');IT.qty=parseFloat(n)||0;itCalc('qty')};
 INP.pcti=(v,el)=>{IT.pct=Math.min(100,parseFloat(en(v).replace(/[^\d.]/g,''))||0);IT.discAmt=Math.round(IT.qty*IT.fee*IT.pct/100);const a=$('#itDa');if(a)a.value=IT.discAmt?fa(IT.discAmt.toLocaleString('en')):'';itCalc('pct')};
-INP.itn=v=>{IT.name=v;const p=S.products.find(x=>normName(x.name)===normName(v));if(p){IT.pid=p.id;if(!IT.fee){IT.fee=F.type==='sale'?(p.price||0):(stockMap().m[p.id]?.cost||0);const f=$('#itFee');if(f)f.value=IT.fee?fa(Number(IT.fee).toLocaleString('en')):'';itCalc('fee')}}else IT.pid=null};
+INP.itn=v=>{IT.name=v;const p=S.products.find(x=>normName(x.name)===normName(v));if(p){IT.pid=p.id;if(p.unit){IT.unit=p.unit;const u=$('#itU');if(u)u.textContent=p.unit+' ▾'}if(!IT.fee){IT.fee=F.type==='sale'?(p.price||0):(stockMap().m[p.id]?.cost||0);const f=$('#itFee');if(f)f.value=IT.fee?fa(Number(IT.fee).toLocaleString('en')):'';itCalc('fee')}}else IT.pid=null};
 function itCalc(from){if(from==='discAmt'){IT.pct=IT.qty*IT.fee?+(IT.discAmt/(IT.qty*IT.fee)*100).toFixed(2):0;const p=$('#itPct');if(p)p.value=IT.pct?fa(IT.pct):''}else if(from==='qty'||from==='fee'){if(IT.pct){IT.discAmt=Math.round(IT.qty*IT.fee*IT.pct/100);const a=$('#itDa');if(a)a.value=IT.discAmt?fa(IT.discAmt.toLocaleString('en')):''}}
   const sub=IT.qty*IT.fee,tot=Math.max(0,sub-(IT.discAmt||0));const a=$('#itAmt'),t=$('#itTot');if(a)a.innerHTML=`${num(sub)} ریال<div class="mut" style="font-size:10.5px;font-weight:400">معادل ${toman(sub)}</div>`;if(t)t.innerHTML=`${num(tot)} ریال<div class="mut" style="font-size:10.5px;font-weight:400">معادل ${toman(tot)}</div>`}
-ACT.itemAdd=()=>{IT={name:'',pid:null,qty:0,fee:0,pct:0,discAmt:0};go('item',{})};
+ACT.itemAdd=()=>{IT={name:'',pid:null,unit:'کیلو',qty:0,fee:0,pct:0,discAmt:0};go('item',{})};
 SCREENS.item=()=>{const buy=F.type==='buy';return`<div class="pg">`+hdr('اضافه کردن محصول برای '+(buy?'خرید':'فروش'),{white:true})+`<div style="background:#fcfcfe;padding-bottom:6px"><datalist id="plist">${S.products.filter(p=>!p.archived).map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
   <div class="ofld"><label>نام محصول<i>*</i></label><div class="in"><input list="plist" data-in="itn" autocomplete="off" value="${esc(IT.name)}"></div></div>
-  <div class="drow" style="background:none"><label>مقدار <i>*</i></label><input inputmode="decimal" data-in="qi" value="${IT.qty?fa(IT.qty):''}"><span class="u"></span></div>
+  <div class="drow" style="background:none"><label>مقدار <i>*</i></label><input inputmode="decimal" data-in="qi" value="${IT.qty?fa(IT.qty):''}"><span class="u" id="itU" data-act="itUnit" style="color:#17308f;font-weight:700;cursor:pointer">${esc(IT.unit||'کیلو')} ▾</span></div>
   <div class="drow" style="background:none"><label>فی <i>*</i></label><input id="itFee" inputmode="numeric" data-in="nfi" data-f="fee" value="${IT.fee?fa(IT.fee.toLocaleString('en')):''}"><span class="u">ریال</span></div>
   <div class="drow" style="background:none;border:0"><label>مبلغ</label><b class="vv" id="itAmt" style="text-align:left">۰ ریال</b></div></div>
   <div class="disc"><div class="o"><b>تخفیف</b><span>درصد</span><input id="itPct" inputmode="decimal" data-in="pcti"><span>ریال</span><input id="itDa" inputmode="numeric" data-in="nfi" data-f="discAmt"></div><div class="t"><span>مبلغ کل ${buy?'خرید':'فروش'}</span><b id="itTot" style="text-align:left">۰ ریال</b></div></div>
   <div class="bottom"><button class="btn" data-act="itemOk" data-more="">افزودن</button><button class="btn ghost" data-act="itemOk" data-more="1">افزودن و جدید</button></div></div>`};
-ACT.itemOk=d=>{if(!IT.name.trim()||!IT.qty||!IT.fee){toast('نام، مقدار و فی الزامی است');return}F.items.push({pid:IT.pid,name:IT.name.trim(),qty:IT.qty,fee:IT.fee,discAmt:IT.discAmt||0});stack.pop();if(d.more){IT={name:'',pid:null,qty:0,fee:0,pct:0,discAmt:0};stack.push({name:'item',p:{}})}render()};
+ACT.itemOk=d=>{if(!IT.name.trim()||!IT.qty||!IT.fee){toast('نام، مقدار و فی الزامی است');return}F.items.push({pid:IT.pid,name:IT.name.trim(),unit:IT.unit||'کیلو',qty:IT.qty,fee:IT.fee,discAmt:IT.discAmt||0});stack.pop();if(d.more){IT={name:'',pid:null,unit:IT.unit||'کیلو',qty:0,fee:0,pct:0,discAmt:0};stack.push({name:'item',p:{}})}render()};
 ACT.invSave=()=>{if(!F.partyId){toast('طرف‌حساب را انتخاب کنید');return}if(!F.items.length){toast('حداقل یک محصول اضافه کنید');return}
   if(F.type==='sale'){const sm=stockMap().m;const need={};F.items.forEach(i=>{if(i.pid)need[i.pid]=(need[i.pid]||0)+i.qty});const bad=Object.keys(need).find(k=>need[k]>(sm[k]?.q||0));if(bad&&!confirm('موجودی انبار برای «'+S.products.find(p=>p.id===bad).name+'» کافی نیست. ادامه می‌دهید؟'))return}
-  const items=F.items.map(i=>{if(!i.pid){const ex=S.products.find(p=>normName(p.name)===normName(i.name));if(ex)i.pid=ex.id;else if(F.type==='buy'){const p={id:uid(),name:i.name,unit:'عدد',price:0};S.products.push(p);i.pid=p.id}}return i});
+  const items=F.items.map(i=>{if(!i.pid){const ex=S.products.find(p=>normName(p.name)===normName(i.name));if(ex)i.pid=ex.id;else if(F.type==='buy'){const p={id:uid(),name:i.name,unit:i.unit||'کیلو',price:0};S.products.push(p);i.pid=p.id}}return i});
   const inv={id:uid(),no:++S.invSeq,type:F.type,date:F.date,partyId:F.partyId,items};S.invoices.push(inv);save();
   successSheet({...inv,kind:inv.type,ts:inv.date,total:invTotal(inv)},false,()=>{stack.pop();render()},()=>ACT.invNew({t:F.type,pid:F.partyId}))};
 
@@ -370,10 +370,15 @@ TABVIEW.stock=()=>{const sm0=stockMap(),sm=sm0.m,q=normName(ui.stockQ);
   ${ps.length?ps.map(p=>{const s=sm[p.id]?.q||0;return`<div class="sr2" data-act="prodEdit" data-id="${p.id}"><div class="im">${p.image?`<img src="${p.image}">`:IC('camOff',34,1.5)}</div><div class="mid"><div class="nm">${p.catalog?`<span style="color:#2c45a8;display:flex">${IC('store',22)}</span>`:''}<span dir="auto">${esc(p.name)}</span></div>${p.price?`<div class="mut" style="font-size:11.5px;margin-top:4px">${num(p.price)} ریال · معادل ${toman(p.price)}</div>`:''}</div><div class="end">${p.category?`<span class="tag">${esc(p.category)}</span>`:''}<span style="${s>0?'':'color:#666'}">${s>0?fa(+s.toFixed(2))+' '+esc(p.unit):'فاقد موجودی'}</span></div></div>`}).join(''):'<div class="empty"><p>محصولی ثبت نشده است</p></div>'}
   <div style="height:90px"></div>${fabs('prodNew','محصول جدید')}`};
 ACT.catF=d=>{ui.cat=d.v;rerender()};
-ACT.prodNew=()=>{F={name:'',unit:'',desc:'',catalog:true,category:'',minOrder:0,price:0,image:''};go('prod',{})};
+ACT.prodNew=()=>{F={name:'',unit:'کیلو',desc:'',catalog:true,category:'',minOrder:0,price:0,image:''};go('prod',{})};
 ACT.prodEdit=d=>{const p=S.products.find(x=>x.id===d.id);F={...p,id:p.id};go('prod',{id:d.id})};
 const PFL={name:['نام محصول','text'],unit:['واحد (مثلا کیسه، کیلو، عدد)','text'],desc:['معرفی','text'],category:['دسته بندی','text'],minOrder:['حداقل سفارش','num'],price:['قیمت فروش (ریال)','num']};
-ACT.pfEdit=d=>{const[l,t]=PFL[d.k];const v=F[d.k];sheet(`<h3>${l}</h3><div class="fld" style="margin:8px 0"><input id="feI" ${t==='num'?'inputmode="numeric" data-in="fe"':''} value="${t==='num'?(v?fa(Number(v).toLocaleString('en')):''):esc(v||'')}">${d.k==='price'?`<div class="hint"><span id="feT">${v?'معادل '+toman(v):''}</span><span>ریال</span></div>`:''}</div><button class="btn" data-act="pfOk" data-k="${d.k}">تأیید</button>`);setTimeout(()=>$('#feI')?.focus(),50)};
+const UNITS=['کیلو','کیسه','تن','عدد','بسته','کارتن','لیتر','متر'];let UPCB=null;
+function unitPick(cur,cb){UPCB=cb;sheet(`<h3>انتخاب واحد</h3><div class="g2" style="gap:8px">${UNITS.map(u=>`<button class="btn ${u===cur?'':'ghost'} sm" data-act="unitSet" data-u="${u}">${u}</button>`).join('')}</div><div class="fld" style="margin:14px 0 8px"><label>واحد دیگر</label><input id="unitOther" placeholder="مثلاً گونی، پالت، سبد" value="${UNITS.includes(cur)?'':esc(cur||'')}"></div><button class="btn" data-act="unitOk">تأیید</button>`)}
+ACT.unitSet=d=>{closeSheet();UPCB&&UPCB(d.u)};
+ACT.unitOk=()=>{const v=($('#unitOther').value||'').trim();if(!v){toast('واحد را بنویسید یا از لیست انتخاب کنید');return}closeSheet();UPCB&&UPCB(v)};
+ACT.itUnit=()=>unitPick(IT.unit,u=>{IT.unit=u;const e=$('#itU');if(e)e.textContent=u+' ▾'});
+ACT.pfEdit=d=>{if(d.k==='unit')return unitPick(F.unit,u=>{F.unit=u;rerender()});const[l,t]=PFL[d.k];const v=F[d.k];sheet(`<h3>${l}</h3><div class="fld" style="margin:8px 0"><input id="feI" ${t==='num'?'inputmode="numeric" data-in="fe"':''} value="${t==='num'?(v?fa(Number(v).toLocaleString('en')):''):esc(v||'')}">${d.k==='price'?`<div class="hint"><span id="feT">${v?'معادل '+toman(v):''}</span><span>ریال</span></div>`:''}</div><button class="btn" data-act="pfOk" data-k="${d.k}">تأیید</button>`);setTimeout(()=>$('#feI')?.focus(),50)};
 INP.fe=(v,el)=>{const n=en(v).replace(/\D/g,'');el.value=n?fa(Number(n).toLocaleString('en')):'';const t=$('#feT');if(t)t.textContent=n?'معادل '+toman(Number(n)):''};
 ACT.pfOk=d=>{const[l,t]=PFL[d.k];const raw=$('#feI').value;F[d.k]=t==='num'?(Number(en(raw).replace(/\D/g,''))||0):raw.trim();closeSheet();rerender()};
 const pRow=(ic,label,k,val,sub)=>`<div class="frow"><span class="ico">${IC(ic,26,1.6)}</span><div class="bd"><div class="x"><b>${label}</b>${val?`<small dir="auto" style="text-align:right">${val}</small>`:''}${sub?`<small>${sub}</small>`:''}</div><a data-act="pfEdit" data-k="${k}">ویرایش</a></div></div>`;
@@ -444,17 +449,32 @@ SCREENS.catDetail=({id})=>{const c=S.cats.find(x=>x.id===id),l=S.txs.filter(t=>t
   return`<div class="pg"><div class="hero">${hdr(esc(c.name))}<div class="sc" style="margin-top:8px"><small>مجموع</small><div class="am"><b class="n">${num(s)}</b><u>ریال</u></div><div class="eq">معادل ${toman(s)}</div></div><div style="height:12px"></div></div>${l.map(t=>entryRow({...t,kind:'tx',ts:t.date},false)).join('')||'<div class="empty"><p>موردی ثبت نشده</p></div>'}<div class="bottom"><button class="btn" data-act="txNew" data-t="${c.kind}" data-cid="${c.id}">ثبت ${c.kind==='income'?'درآمد':'هزینه'} جدید</button></div></div>`};
 
 /* ========= اسناد (رسید، صورت‌حساب، گزارش) و پیام ========= */
-const docHtml=(title,body)=>`<html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>${esc(title)}</title></head><body style="font-family:Tahoma,Arial;direction:rtl"><h2>${esc(title)}</h2><p>${esc(S.settings.sign)} — ${jlong(Date.now())}</p>${body}</body></html>`;
-const tbl=(h,rows)=>`<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%"><tr style="background:#e6e8f5">${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const DOCCSS=`body{margin:0;background:#eef0f7;font-family:Vazirmatn,Tahoma,Arial,sans-serif;direction:rtl;color:#1d2233;line-height:1.9}
+.wrap{max-width:600px;margin:0 auto;padding:14px}.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 14px #17308f22}
+.hd{background:linear-gradient(135deg,#17308f,#0a1d78);color:#fff;padding:22px 20px}.biz{font-size:15px;opacity:.85}.ttl{font-size:22px;font-weight:700;margin:2px 0}.dt{font-size:13px;opacity:.8}
+.bd{padding:18px 18px 8px}.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f7;font-size:15px}.row span:first-child{color:#6b7190}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}td{word-break:keep-all}th{background:#eef0fa;color:#17308f;padding:9px 6px;font-weight:700;text-align:right}td{padding:9px 6px;border-bottom:1px solid #eef0f7;vertical-align:top}tr:nth-child(even) td{background:#fafbfe}
+small{display:block;color:#8a90a8;font-size:11px;font-weight:400}
+.tot{background:#eef0fa;border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}.tot .l{font-weight:700;color:#17308f}.tot .v{font-size:20px;font-weight:700;text-align:left}
+.bal{border-radius:14px;padding:12px 16px;margin:12px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}.bal.d{background:#fdecea;color:#b3261e}.bal.c{background:#e6f4ea;color:#1e7a3a}.bal.z{background:#f1f3f9;color:#555}.bal .v{font-weight:700;text-align:left}
+.ft{text-align:center;color:#9aa0b8;font-size:12px;padding:10px 0 16px}
+@media print{body{background:#fff}.card{box-shadow:none}}`;
+const mdoc=h=>h.replace(/([۰-۹,]+) ریال \(معادل ([^)]+)\)/g,'$1 ریال<small>معادل $2</small>');
+const docHtml=(title,body,sub)=>`<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>@font-face{font-family:Vazirmatn;src:url(Vazirmatn-Regular.woff2)}${DOCCSS}</style></head><body><div class="wrap"><div class="card"><div class="hd"><div class="biz">${esc(S.settings.sign)}</div><div class="ttl">${esc(title)}</div><div class="dt">${sub||jlong(Date.now())}</div></div><div class="bd">${mdoc(body)}</div></div><div class="ft">صادر شده با دفتر حساب</div></div></body></html>`;
+const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 const mt=r=>`${num(Math.abs(r))} ریال (معادل ${toman(r)})`;
 function entryDesc(e){if(e.kind==='sale')return`فاکتور فروش ${fa(e.no)}`;if(e.kind==='buy')return`فاکتور خرید ${fa(e.no)}`;const c=S.cats.find(x=>x.id===e.catId);return TXN[e.type][0]+(c?' - '+c.name:'')+(e.method==='cheque'?' (چک '+fa(e.cheque?.no||'')+')':'')+(e.desc?' - '+e.desc:'')}
 function stmtHtml(pid){const p=S.parties.find(x=>x.id===pid);let run=0;const asc=entries().filter(e=>e.partyId===pid).reverse();
-  const rows=asc.map(e=>{const ef=partyEffect(e);run+=ef;return[jdate(e.ts),esc(entryDesc(e)),ef>0?mt(ef):'',ef<0?mt(ef):'',mt(run)+' '+balLabel(run)]});
-  return docHtml('صورت‌حساب '+p.name,tbl(['تاریخ','شرح','بدهکار شما (افزایش طلب من)','پرداخت/دریافت','مانده'],rows)+`<h3>مانده نهایی: ${mt(run)} — ${run>0?'بدهکار':run<0?'طلبکار':'تسویه'} ${esc(p.name)}</h3>`)}
-function receiptHtml(e){const p=S.parties.find(x=>x.id===e.partyId);const b=p?partyBalance(p.id):0;let body=`<p>طرف‌حساب: <b>${esc(p?.name||'-')}</b></p><p>تاریخ: ${jdate(e.ts)} ${jtime(e.ts)}</p>`;
-  if(e.kind==='tx')body+=`<p>${TXN[e.type][0]}: <b>${mt(e.amount)}</b></p>${e.desc?`<p>توضیحات: ${esc(e.desc)}</p>`:''}`;
-  else body+=tbl(['محصول','مقدار','فی (ریال)','جمع (ریال)'],e.items.map(i=>[esc(i.name),fa(i.qty),num(i.fee),num(itemTotal(i))]))+`<h3>جمع فاکتور: ${mt(e.total)}</h3>`;
-  return docHtml((e.kind==='tx'?'رسید ':'فاکتور ')+(e.no?fa(e.no):''),body+`<p>مانده حساب: <b>${mt(b)} ${balLabel(b)}</b></p>`)}
+  const bl=b=>b>0?'بدهکار':b<0?'بستانکار':'تسویه';
+  const rows=asc.map(e=>{const ef=partyEffect(e);run+=ef;return[jdate(e.ts),esc(entryDesc(e)),ef>0?num(ef):'',ef<0?num(-ef):'',num(Math.abs(run))+'<small>'+bl(run)+'</small>']});
+  return docHtml('صورت‌حساب',`<div class="row"><span>طرف‌حساب</span><b>${esc(p.name)}</b></div>`+tbl(['تاریخ','شرح','بدهکار (ریال)','بستانکار (ریال)','مانده (ریال)'],rows)+`<div class="bal ${run>0?'d':run<0?'c':'z'}"><b>مانده نهایی شما</b><span class="v">${run===0?'تسویه':mt(run)+'<small style="color:inherit">'+bl(run)+'</small>'}</span></div>`)}
+function receiptHtml(e){const p=S.parties.find(x=>x.id===e.partyId);const b=p?partyBalance(p.id):0;
+  const bl=b>0?'بدهکار':b<0?'بستانکار':'';const lab=e.kind==='tx'?(e.type==='recv'?'رسید دریافت وجه':e.type==='paid'?'رسید پرداخت وجه':'رسید'):(e.kind==='buy'?'فاکتور خرید':'فاکتور فروش');
+  let body=`<div class="row"><span>طرف‌حساب</span><b>${esc(p?.name||'-')}</b></div><div class="row"><span>تاریخ</span><b>${jdate(e.ts)} · ${jtime(e.ts)}</b></div>`;
+  if(e.kind==='tx')body+=`<div class="tot"><span class="l">${e.type==='recv'?'مبلغ دریافتی از شما':'مبلغ پرداختی به شما'}</span><span class="v">${mt(e.amount)}</span></div>${e.method==='cheque'?`<div class="row"><span>نحوه تسویه</span><b>چک ${esc(fa(e.cheque?.no||''))}${e.cheque?.bank?' · '+esc(e.cheque.bank):''}</b></div>`:''}${e.desc?`<div class="row"><span>توضیحات</span><b>${esc(e.desc)}</b></div>`:''}`;
+  else body+=tbl(['کالا','مقدار','فی (ریال)','جمع (ریال)'],e.items.map(i=>[esc(i.name),fa(i.qty)+(i.unit?' '+esc(i.unit):''),num(i.fee),num(itemTotal(i))]))+`<div class="tot"><span class="l">جمع فاکتور</span><span class="v">${mt(e.total)}</span></div>`;
+  body+=`<div class="bal ${b>0?'d':b<0?'c':'z'}"><b>مانده حساب شما</b><span class="v">${b===0?'تسویه':mt(b)+'<small style="color:inherit">'+bl+'</small>'}</span></div>`;
+  return docHtml(lab+(e.no?' شماره '+fa(e.no):''),body,jlong(e.ts))}
 function msgFor(e){const p=S.parties.find(x=>x.id===e.partyId);const b=p?partyBalance(p.id):0;let l1;
   if(e.kind==='tx'&&e.type==='recv')l1=`مبلغ ${mt(e.amount)} از شما دریافت شد.`;else if(e.kind==='tx'&&e.type==='paid')l1=`مبلغ ${mt(e.amount)} به شما پرداخت شد.`;
   else if(e.kind==='sale')l1=`فاکتور فروش شماره ${fa(e.no)} به مبلغ ${mt(e.total)} برای شما ثبت شد.`;else if(e.kind==='buy')l1=`فاکتور خرید شماره ${fa(e.no)} به مبلغ ${mt(e.total)} ثبت شد.`;else l1='';
@@ -469,14 +489,14 @@ ACT.mSms=()=>{const m=mobileNow();if(m)location.href=smsLink(m,mBody())};
 ACT.mWa=()=>{const m=mobileNow();if(m)window.open('https://wa.me/98'+m.slice(1)+'?text='+encodeURIComponent(mBody()),'_blank')};
 ACT.mShare=async()=>{if(window.AndroidBridge){AndroidBridge.share(mBody());return}if(navigator.share){try{await navigator.share({text:mBody()})}catch(e){}}else{await navigator.clipboard?.writeText(mBody());toast('متن پیام کپی شد')}};
 ACT.mDrive=async()=>{
-  try{toast('در حال ساخت لینک…');const e=M.e;M.link=await LINK.make(receiptHtml(e));drawSuccess()}catch(err){toast('خطا: '+err.message)}};
+  try{toast('در حال ساخت لینک…');const e=M.e;M.link=await LINK.data(linkData(e));drawSuccess()}catch(err){toast('خطا: '+err.message)}};
 ACT.sendBal=d=>{const p=S.parties.find(x=>x.id===d.id),b=partyBalance(d.id);
   M={e:{kind:'bal',partyId:d.id,ts:Date.now()},send:true,link:'',reshare:true};
   const orig=msgFor;sheet(`<h3>ارسال مانده به ${esc(p.name)}</h3><div class="msgbox" id="balMsg">${esc(balMsg(d.id))}</div>${p.mobile?'':'<div class="fld"><input id="mMob" inputmode="numeric" placeholder="شماره موبایل طرف‌حساب"></div>'}
   <div class="g2" style="margin-top:10px"><button class="btn" data-act="mSms">پیامک</button><button class="btn green" data-act="mWa">واتساپ</button><button class="btn ghost" data-act="balDrive" data-id="${d.id}">🔗 لینک صورت‌حساب</button><button class="btn ghost" data-act="mShare">اشتراک‌گذاری…</button></div>`)};
 const balMsg=pid=>{const b=partyBalance(pid);return`${S.settings.sign}\nمانده حساب شما: ${b===0?'تسویه':mt(b)+(b>0?' بدهکار':' طلبکار')}`+(M.link?'\n'+M.link:'')};
 msgFor=(orig=>e=>e.kind==='bal'?balMsg(e.partyId):orig(e))(msgFor);
-ACT.balDrive=async d=>{try{toast('در حال ساخت لینک…');const p=S.parties.find(x=>x.id===d.id);M.link=await LINK.make(stmtHtml(d.id));$('#balMsg').textContent=balMsg(d.id);toast('لینک ساخته شد')}catch(err){toast('خطا: '+err.message)}};
+ACT.balDrive=async d=>{try{toast('در حال ساخت لینک…');const p=S.parties.find(x=>x.id===d.id);M.link=await LINK.data(stmtData(d.id));$('#balMsg').textContent=balMsg(d.id);toast('لینک ساخته شد')}catch(err){toast('خطا: '+err.message)}};
 ACT.report=async d=>{let title,html;
   if(d.v==='party'){title='صورت‌حساب';html=stmtHtml(d.id)}
   else if(d.v==='parties'){const rows=S.parties.filter(p=>!p.archived).map(p=>{const b=partyBalance(p.id);return[esc(p.name),fa(p.mobile||''),mt(b),balLabel(b)]});html=docHtml('گزارش طرف‌حساب‌ها',tbl(['نام','موبایل','مانده','وضعیت'],rows))}
@@ -493,9 +513,17 @@ ACT.shareL=async d=>{if(window.AndroidBridge){AndroidBridge.share(d.l);return}tr
 /* ========= گوگل درایو ========= */
 const SITE='https://daftar-hesab.github.io/App/';
 const b64u=u8=>{let t='';for(let i=0;i<u8.length;i+=0x8000)t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-const LINK={async make(html){const raw=new TextEncoder().encode(html);
-  if(typeof CompressionStream!=='undefined'){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(raw);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());return SITE+'view.html#z'+b64u(out)}
-  return SITE+'view.html#r'+b64u(raw)}};
+const LINK={async pack(u8,p){if(typeof CompressionStream!=='undefined'){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(u8);w.close();return SITE+'view.html#'+p+b64u(new Uint8Array(await new Response(cs.readable).arrayBuffer()))}return null},
+  async make(html){const raw=new TextEncoder().encode(html);return await this.pack(raw,'z')||SITE+'view.html#r'+b64u(raw)},
+  async data(o){const raw=new TextEncoder().encode(JSON.stringify(o));return await this.pack(raw,'d')||this.make(o.k===2?stmtHtml(o.pid):receiptHtml(o.e))}};
+const sec=t=>Math.round(t/1000);
+function linkData(e){const p=S.parties.find(x=>x.id===e.partyId),b=p?partyBalance(p.id):0;
+  const o={k:1,b:S.settings.sign,p:p?.name||'-',ts:sec(e.ts),bal:b,l:e.kind==='tx'?(e.type==='recv'?'رسید دریافت وجه':e.type==='paid'?'رسید پرداخت وجه':'رسید'):(e.kind==='buy'?'فاکتور خرید':'فاکتور فروش')};
+  if(e.no)o.n=e.no;
+  if(e.kind==='tx'){o.ty=e.type;o.tot=e.amount;if(e.method==='cheque'&&e.cheque){o.cn=e.cheque.no||'';if(e.cheque.bank)o.cb=e.cheque.bank}if(e.desc)o.d=e.desc}
+  else{o.it=e.items.map(i=>[i.name,i.qty,i.fee,itemTotal(i),i.unit||'']);o.tot=e.total}
+  return o}
+function stmtData(pid){const p=S.parties.find(x=>x.id===pid);return{k:2,b:S.settings.sign,p:p.name,ts:sec(Date.now()),r:entries().filter(e=>e.partyId===pid).reverse().map(e=>[sec(e.ts),entryDesc(e),partyEffect(e)])}}
 
 /* ========= تنظیمات ========= */
 ACT.settings=()=>go('settings',{});
@@ -517,8 +545,8 @@ ACT.sample=()=>{if(S.parties.length&&!confirm('داده نمونه به اطلا
   const mk2=n=>({id:uid(),name:n,mobile:'',nid:'',postal:'',address:''});const a=mk2('مهدی حسین‌آبادی'),b=mk2('حسین صفرآبادی'),c=mk2('رضا امیدی');a.mobile='09121234567';S.parties.push(a,b,c);
   const rice=[{id:uid(),name:'برنج حمزه',unit:'کیسه',price:R(2400000),catalog:true},{id:uid(),name:'برنج ته انباری طارم محلی',unit:'کیسه',price:R(3100000),catalog:true}];S.products.push(...rice);
   const inv=(t,p,d,items)=>S.invoices.push({id:uid(),no:++S.invSeq,type:t,date:now-d*day,partyId:p.id,items});
-  inv('buy',b,12,[{pid:rice[0].id,name:rice[0].name,qty:600,fee:R(2000000),discAmt:0},{pid:rice[1].id,name:rice[1].name,qty:40,fee:R(2700000),discAmt:0}]);
-  inv('sale',a,4,[{pid:rice[0].id,name:rice[0].name,qty:80,fee:R(2400000),discAmt:0}]);inv('sale',c,2,[{pid:rice[1].id,name:rice[1].name,qty:14,fee:R(3100000),discAmt:R(500000)}]);
+  inv('buy',b,12,[{pid:rice[0].id,name:rice[0].name,unit:'کیسه',qty:600,fee:R(2000000),discAmt:0},{pid:rice[1].id,name:rice[1].name,unit:'کیسه',qty:40,fee:R(2700000),discAmt:0}]);
+  inv('sale',a,4,[{pid:rice[0].id,name:rice[0].name,unit:'کیسه',qty:80,fee:R(2400000),discAmt:0}]);inv('sale',c,2,[{pid:rice[1].id,name:rice[1].name,unit:'کیسه',qty:14,fee:R(3100000),discAmt:R(500000)}]);
   S.txs.push({id:uid(),type:'recv',date:now-1*day,partyId:a.id,amount:R(40000000),method:'cash',accountId:S.accounts[0].id,desc:'بیعانه',images:[],catId:''});
   S.txs.push({id:uid(),type:'recv',date:now-day,partyId:c.id,amount:R(15000000),method:'cheque',accountId:S.accounts[1].id,desc:'',images:[],catId:'',cheque:{no:'123456',bank:'ملت',due:now+20*day,status:'pending'}});
   S.txs.push({id:uid(),type:'expense',date:now-day,partyId:'',amount:R(226000),method:'cash',accountId:S.accounts[0].id,desc:'ناهار',images:[],catId:S.cats[1].id});
