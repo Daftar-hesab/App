@@ -31,7 +31,7 @@ set(k,v){return new Promise(res=>{const t=this.db.transaction('kv','readwrite');
 const DEFCATS=[['هزینه حمل و نقل','expense','🚚'],['هزینه غذا و مصرفی','expense','🍔'],['سایر هزینه‌ها','expense','💸'],['باشگاه','expense','🏋️'],['هزینه اجاره پرداختی','expense','🏢'],['هزینه حقوق و دستمزد','expense','👥'],['هزینه قبوض','expense','🧾'],['درآمد خدمات','income','🛠️'],['درآمد جانبی','income','➕'],['درآمد سود و سرمایه‌گذاری','income','📈']];
 const fresh=()=>({parties:[],products:[],accounts:[{id:uid(),name:'وجه نقد',opening:0},{id:uid()+'b',name:'کارت',opening:0}],cats:DEFCATS.map(c=>({id:uid(),name:c[0],kind:c[1],icon:c[2]})),txs:[],invoices:[],invSeq:0,settings:{clientId:'',driveFile:'',autoBackup:true,sign:'دفتر حساب',lastBackup:0}});
 let S=fresh(),saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{await IDB.set('db',S);if(S.settings.autoBackup&&Drive.valid())Drive.backup(true).catch(()=>{})},300)}
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{await IDB.set('db',S)},300)}
 
 /* ========= محاسبات ========= */
 const partyEffect=e=>e.kind==='sale'?e.total:e.kind==='buy'?-e.total:e.type==='recv'?-e.amount:e.type==='paid'?e.amount:0;
@@ -347,7 +347,7 @@ function drawSuccess(){const{e,send,link,reshare}=M;const p=S.parties.find(x=>x.
   ${send?`<div class="mut2">نمونه پیام ارسالی:</div><div class="msgbox">${esc(body)}</div>
   ${p.mobile?'':`<div class="warn">برای ارسال پیامک، موبایل طرف‌حساب را وارد کنید</div><div class="ofld" style="margin:10px 0"><div class="in"><input id="mMob" inputmode="numeric" placeholder="شماره تلفن طرف‌حساب"></div></div>`}
   <button class="btn" data-act="mSms">ارسال پیامک</button>
-  <div class="g2" style="margin-top:10px;gap:8px"><button class="btn ghost sm" data-act="mWa">واتساپ</button><button class="btn ghost sm" data-act="mDrive">${link?'✔ لینک ساخته شد':'لینک درایو'}</button></div><button class="btn ghost sm" data-act="mShare" style="margin-top:8px">اشتراک‌گذاری…</button>`:''}</div>`:''}
+  <div class="g2" style="margin-top:10px;gap:8px"><button class="btn ghost sm" data-act="mWa">واتساپ</button><button class="btn ghost sm" data-act="mDrive">${link?'✔ لینک ساخته شد':'ساخت لینک'}</button></div><button class="btn ghost sm" data-act="mShare" style="margin-top:8px">اشتراک‌گذاری…</button>`:''}</div>`:''}
   <div class="g2" style="gap:12px">${reshare?'<button class="btn ghost sm" data-act="mBack" style="grid-column:1/3;padding:14px">بستن</button>':'<button class="btn ghost sm" data-act="mNew" style="padding:14px">تراکنش جدید</button><button class="btn ghost sm" data-act="mBack" style="padding:14px">بازگشت</button>'}</div>`,{mid:true})}
 
 /* ========= انبار ========= */
@@ -468,71 +468,51 @@ const mBody=()=>msgFor(M.e)+(M.link?'\n'+M.link:'');
 ACT.mSms=()=>{const m=mobileNow();if(m)location.href=smsLink(m,mBody())};
 ACT.mWa=()=>{const m=mobileNow();if(m)window.open('https://wa.me/98'+m.slice(1)+'?text='+encodeURIComponent(mBody()),'_blank')};
 ACT.mShare=async()=>{if(window.AndroidBridge){AndroidBridge.share(mBody());return}if(navigator.share){try{await navigator.share({text:mBody()})}catch(e){}}else{await navigator.clipboard?.writeText(mBody());toast('متن پیام کپی شد')}};
-ACT.mDrive=async()=>{if(!Drive.ready()){toast('ابتدا در تنظیمات به گوگل‌درایو وصل شوید');return}
-  try{toast('در حال ساخت لینک…');const e=M.e;M.link=await Drive.shareDoc((e.kind==='tx'?'رسید ':'فاکتور ')+jdate(e.ts)+' '+uid().slice(-4),receiptHtml(e));drawSuccess()}catch(err){toast('خطا در گوگل‌درایو: '+err.message)}};
+ACT.mDrive=async()=>{
+  try{toast('در حال ساخت لینک…');const e=M.e;M.link=await LINK.make(receiptHtml(e));drawSuccess()}catch(err){toast('خطا: '+err.message)}};
 ACT.sendBal=d=>{const p=S.parties.find(x=>x.id===d.id),b=partyBalance(d.id);
   M={e:{kind:'bal',partyId:d.id,ts:Date.now()},send:true,link:'',reshare:true};
   const orig=msgFor;sheet(`<h3>ارسال مانده به ${esc(p.name)}</h3><div class="msgbox" id="balMsg">${esc(balMsg(d.id))}</div>${p.mobile?'':'<div class="fld"><input id="mMob" inputmode="numeric" placeholder="شماره موبایل طرف‌حساب"></div>'}
-  <div class="g2" style="margin-top:10px"><button class="btn" data-act="mSms">پیامک</button><button class="btn green" data-act="mWa">واتساپ</button><button class="btn ghost" data-act="balDrive" data-id="${d.id}">☁ لینک صورت‌حساب</button><button class="btn ghost" data-act="mShare">اشتراک‌گذاری…</button></div>`)};
+  <div class="g2" style="margin-top:10px"><button class="btn" data-act="mSms">پیامک</button><button class="btn green" data-act="mWa">واتساپ</button><button class="btn ghost" data-act="balDrive" data-id="${d.id}">🔗 لینک صورت‌حساب</button><button class="btn ghost" data-act="mShare">اشتراک‌گذاری…</button></div>`)};
 const balMsg=pid=>{const b=partyBalance(pid);return`${S.settings.sign}\nمانده حساب شما: ${b===0?'تسویه':mt(b)+(b>0?' بدهکار':' طلبکار')}`+(M.link?'\n'+M.link:'')};
 msgFor=(orig=>e=>e.kind==='bal'?balMsg(e.partyId):orig(e))(msgFor);
-ACT.balDrive=async d=>{if(!Drive.ready()){toast('ابتدا در تنظیمات به گوگل‌درایو وصل شوید');return}try{toast('در حال ساخت لینک…');const p=S.parties.find(x=>x.id===d.id);M.link=await Drive.shareDoc('صورت‌حساب '+p.name+' '+jdate(Date.now()),stmtHtml(d.id));$('#balMsg').textContent=balMsg(d.id);toast('لینک ساخته شد')}catch(err){toast('خطا: '+err.message)}};
+ACT.balDrive=async d=>{try{toast('در حال ساخت لینک…');const p=S.parties.find(x=>x.id===d.id);M.link=await LINK.make(stmtHtml(d.id));$('#balMsg').textContent=balMsg(d.id);toast('لینک ساخته شد')}catch(err){toast('خطا: '+err.message)}};
 ACT.report=async d=>{let title,html;
   if(d.v==='party'){title='صورت‌حساب';html=stmtHtml(d.id)}
   else if(d.v==='parties'){const rows=S.parties.filter(p=>!p.archived).map(p=>{const b=partyBalance(p.id);return[esc(p.name),fa(p.mobile||''),mt(b),balLabel(b)]});html=docHtml('گزارش طرف‌حساب‌ها',tbl(['نام','موبایل','مانده','وضعیت'],rows))}
   else if(d.v==='txs'){html=docHtml('گزارش تراکنش‌ها',tbl(['تاریخ','طرف‌حساب','شرح','مبلغ'],periodEntries().map(e=>[jdate(e.ts),esc(S.parties.find(p=>p.id===e.partyId)?.name||''),esc(entryDesc(e)),mt(e.kind==='tx'?e.amount:e.total)])))}
   else if(d.v==='stock'){const sm=stockMap().m;html=docHtml('گزارش انبار',tbl(['محصول','موجودی','قیمت فروش (ریال)','ارزش (ریال)'],S.products.filter(p=>!p.archived).map(p=>[esc(p.name),fa(+(sm[p.id]?.q||0).toFixed(2))+' '+esc(p.unit),num(p.price||0),num((sm[p.id]?.q||0)*(sm[p.id]?.cost||0))])))}
   else{html=docHtml('گزارش',''); }
-  REP=html;sheet(`<h3>گزارش</h3><button class="btn" data-act="repPrint">🖨 چاپ / ذخیره PDF</button><br><button class="btn ghost" data-act="repDrive">☁ ساخت لینک در گوگل‌درایو</button>`)};
+  REP=html;sheet(`<h3>گزارش</h3><button class="btn" data-act="repPrint">🖨 چاپ / ذخیره PDF</button><br><button class="btn ghost" data-act="repDrive">🔗 ساخت لینک گزارش</button>`)};
 let REP='';
 ACT.repPrint=()=>{closeSheet();if(window.AndroidBridge){AndroidBridge.saveFile('report-'+Date.now()+'.html',REP);toast('گزارش در پوشه Downloads ذخیره شد؛ با مرورگر باز و چاپ کنید');return}const w=window.open('','_blank');if(!w){toast('پنجره چاپ مسدود شد');return}w.document.write(REP);w.document.close();setTimeout(()=>w.print(),400)};
-ACT.repDrive=async()=>{if(!Drive.ready()){toast('ابتدا در تنظیمات به گوگل‌درایو وصل شوید');return}try{toast('در حال ساخت لینک…');const l=await Drive.shareDoc('گزارش '+jdate(Date.now()),REP);closeSheet();sheet(`<h3>لینک گزارش</h3><div class="msgbox" dir="ltr">${esc(l)}</div><div class="g2" style="margin-top:10px"><button class="btn" data-act="copyL" data-l="${esc(l)}">کپی لینک</button><button class="btn ghost" data-act="shareL" data-l="${esc(l)}">اشتراک‌گذاری</button></div>`)}catch(e){toast('خطا: '+e.message)}};
+ACT.repDrive=async()=>{try{toast('در حال ساخت لینک…');const l=await LINK.make(REP);closeSheet();sheet(`<h3>لینک گزارش</h3><div class="msgbox" dir="ltr">${esc(l)}</div><div class="g2" style="margin-top:10px"><button class="btn" data-act="copyL" data-l="${esc(l)}">کپی لینک</button><button class="btn ghost" data-act="shareL" data-l="${esc(l)}">اشتراک‌گذاری</button></div>`)}catch(e){toast('خطا: '+e.message)}};
 ACT.copyL=async d=>{await navigator.clipboard?.writeText(d.l);toast('کپی شد')};
 ACT.shareL=async d=>{if(window.AndroidBridge){AndroidBridge.share(d.l);return}try{await navigator.share({url:d.l,text:S.settings.sign})}catch(e){}};
 
 /* ========= گوگل درایو ========= */
-const Drive={tok:'',exp:0,gis:null,
-  valid(){return!!this.tok&&Date.now()<this.exp},ready(){return!!S.settings.clientId},
-  load(){return this.gis||(this.gis=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>{this.gis=null;rej(new Error('بارگذاری سرویس گوگل ممکن نیست (اینترنت؟)'))};document.head.appendChild(s)}))},
-  async auth(){if(this.valid())return;await this.load();return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:S.settings.clientId,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));this.tok=r.access_token;this.exp=Date.now()+(r.expires_in-60)*1000;S.settings.connected=true;IDB.set('db',S);res()},error_callback:e=>rej(new Error(e.type||'ورود لغو شد'))});tc.requestAccessToken({prompt:S.settings.connected?'':'consent'})})},
-  async api(url,opt={}){await this.auth();const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.tok}});if(!r.ok){const t=await r.text();const e=new Error(r.status===404?'not-found':'Drive '+r.status);e.status=r.status;e.detail=t;throw e}return r},
-  multi(meta,content,mime){const b='ledgerboundary7731';return{body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n${content}\r\n--${b}--`,headers:{'Content-Type':'multipart/related; boundary='+b}}},
-  async backup(silent){const data=JSON.stringify(S);let id=S.settings.driveFile;
-    const put=async()=>{const m=this.multi({},data,'application/json');return(await this.api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart&fields=id`,{method:'PATCH',...m})).json()};
-    const post=async()=>{const m=this.multi({name:'ledger-backup.json',mimeType:'application/json'},data,'application/json');return(await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',...m})).json()};
-    let r;try{r=id?await put():await post()}catch(e){if(e.status===404){r=await post()}else throw e}
-    S.settings.driveFile=r.id;S.settings.lastBackup=Date.now();await IDB.set('db',S);if(!silent)toast('پشتیبان‌گیری در گوگل‌درایو انجام شد')},
-  async restore(){let id=S.settings.driveFile,r;
-    if(id){try{r=await this.api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)}catch(e){id=''}}
-    if(!id){const l=await(await this.api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='ledger-backup.json' and trashed=false")+'&orderBy=modifiedTime desc&fields=files(id)')).json();if(!l.files.length)throw new Error('فایل پشتیبانی پیدا نشد');id=l.files[0].id;r=await this.api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)}
-    const d=await r.json();return{d,id}},
-  async shareDoc(name,html){const m=this.multi({name,mimeType:'application/vnd.google-apps.document'},html,'text/html');
-    const f=await(await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',...m})).json();
-    await this.api(`https://www.googleapis.com/drive/v3/files/${f.id}/permissions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})});return f.webViewLink}};
+const SITE='https://daftar-hesab.github.io/App/';
+const b64u=u8=>{let t='';for(let i=0;i<u8.length;i+=0x8000)t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const LINK={async make(html){const raw=new TextEncoder().encode(html);
+  if(typeof CompressionStream!=='undefined'){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(raw);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());return SITE+'view.html#z'+b64u(out)}
+  return SITE+'view.html#r'+b64u(raw)}};
 
 /* ========= تنظیمات ========= */
 ACT.settings=()=>go('settings',{});
 SCREENS.settings=()=>{const s=S.settings;return hdr('تنظیمات')+
-  `<div class="card"><b>گوگل‌درایو (پشتیبان‌گیری و ارسال لینک)</b>
-  <div class="fld" style="margin:16px 0 6px"><label>Google OAuth Client ID</label><input dir="ltr" data-in="cid" value="${esc(s.clientId)}" placeholder="xxxx.apps.googleusercontent.com"></div>
-  <p class="mut" style="font-size:12px;line-height:1.9">آدرس این برنامه (باید در گوگل به‌عنوان Authorized JavaScript origin ثبت شود):<br><b dir="ltr" style="display:inline-block">${esc(location.origin)}</b></p>
-  <div class="g2"><button class="btn" data-act="dConnect">${s.connected?'اتصال مجدد':'اتصال به درایو'}</button><button class="btn ghost" data-act="dHelp">راهنمای ساخت Client ID</button></div>
-  <div class="g2" style="margin-top:10px"><button class="btn ghost" data-act="dBackup">پشتیبان‌گیری الان</button><button class="btn ghost" data-act="dRestore">بازیابی از درایو</button></div>
-  <div class="srow" style="padding:12px 0;background:none"><span class="grow">پشتیبان‌گیری خودکار بعد از هر تغییر</span><div class="toggle ${s.autoBackup?'on':''}" data-act="autoTog"></div></div>
-  <p class="mut" style="font-size:12px">آخرین پشتیبان: ${s.lastBackup?jdate(s.lastBackup)+' '+jtime(s.lastBackup):'—'}</p></div>
+  `<div class="card"><b>پشتیبان‌گیری</b>
+  <div class="srow" style="padding:12px 0;background:none"><span class="grow">پشتیبان خودکار هر شب ساعت ۱۲</span><div class="toggle ${s.nightly!==false?'on':''}" data-act="nightTog"></div></div>
+  <p class="mut" style="font-size:12px;line-height:1.9">آخرین پشتیبان شبانه: ${s.lastNightlyAt?jdate(s.lastNightlyAt)+' '+jtime(s.lastNightlyAt):'—'} · <a data-act="snapList" style="color:#17308f">نسخه‌ها و بازیابی</a></p></div>
   <div class="card"><b>پیام‌ها</b><div class="fld" style="margin:16px 0 6px"><label>امضای ابتدای پیام</label><input data-in="sign" value="${esc(s.sign)}"></div><p class="mut" style="font-size:12px;line-height:1.9">پیامک و واتساپ با باز شدن برنامه پیام‌رسان گوشی ارسال می‌شود (متن آماده است، شما فقط «ارسال» را می‌زنید).</p></div>
   <div class="card"><b>فایل پشتیبان روی گوشی</b><div class="g2" style="margin-top:10px"><button class="btn ghost" data-act="fExport">دانلود فایل</button><button class="btn ghost" data-act="fImport">بارگذاری فایل</button></div></div>
+  <div class="card"><b>حساب کاربری و قفل</b><p class="mut" style="font-size:13px;line-height:1.9">کاربر: <b dir="ltr">${esc(AUTH.cred?AUTH.cred.u:'')}</b></p><div class="g2" style="margin-top:10px"><button class="btn ghost" data-act="chPass">تغییر رمز</button><button class="btn" data-act="lockNow">قفل کردن</button></div></div>
   <div class="card"><b>داده‌ها</b><div class="g2" style="margin-top:10px"><button class="btn ghost" data-act="sample">بارگذاری داده نمونه</button><button class="btn red" data-act="wipe">پاک کردن همه</button></div></div>
   <div class="card"><b>نصب روی گوشی</b><p class="mut" style="font-size:13px;line-height:1.9">آیفون: در Safari دکمه Share ← Add to Home Screen.<br>اندروید: در Chrome منو ← Install app (نصب برنامه).</p></div>`};
-INP.cid=v=>{S.settings.clientId=v.trim();save()};INP.sign=v=>{S.settings.sign=v;save()};
+INP.sign=v=>{S.settings.sign=v;save()};
 ACT.autoTog=()=>{S.settings.autoBackup=!S.settings.autoBackup;save();rerender()};
-ACT.dHelp=()=>sheet(`<h3>ساخت Client ID (یک‌بار، حدود ۵ دقیقه)</h3><ol style="line-height:2;padding-right:20px;font-size:14px"><li>به console.cloud.google.com بروید و یک پروژه بسازید.</li><li>APIs &amp; Services ← Library ← «Google Drive API» را Enable کنید.</li><li>OAuth consent screen را (نوع External) بسازید و ایمیل خود را در Test users اضافه کنید.</li><li>Credentials ← Create credentials ← OAuth client ID ← نوع <b>Web application</b>.</li><li>در Authorized JavaScript origins آدرس بالا (<span dir="ltr">${esc(location.origin)}</span>) را بزنید.</li><li>Client ID را اینجا بچسبانید.</li></ol>`);
-ACT.dConnect=async()=>{if(!S.settings.clientId){toast('ابتدا Client ID را وارد کنید');return}try{Drive.tok='';await Drive.auth();toast('به گوگل‌درایو وصل شد');rerender()}catch(e){toast('اتصال ناموفق: '+e.message)}};
-ACT.dBackup=async()=>{if(!S.settings.clientId){toast('ابتدا Client ID را وارد کنید');return}try{await Drive.backup();rerender()}catch(e){toast('خطا: '+e.message)}};
-ACT.dRestore=async()=>{if(!S.settings.clientId){toast('ابتدا Client ID را وارد کنید');return}try{const{d,id}=await Drive.restore();if(!confirm('اطلاعات فعلی با نسخه درایو جایگزین شود؟'))return;const cid=S.settings.clientId;S={...fresh(),...d};S.settings={...S.settings,clientId:cid,driveFile:id,connected:true};await IDB.set('db',S);toast('بازیابی شد');rerender()}catch(e){toast('خطا: '+e.message)}};
 ACT.fExport=()=>{if(window.AndroidBridge){AndroidBridge.saveFile('ledger-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S));toast('فایل در پوشه Downloads ذخیره شد');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ledger-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
 ACT.fImport=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.parties||!d.txs)throw 0;if(!confirm('اطلاعات فعلی جایگزین شود؟'))return;const cid=S.settings.clientId;S={...fresh(),...d};S.settings={...S.settings,clientId:cid};save();toast('بارگذاری شد');rerender()}catch(e){toast('فایل معتبر نیست')}};i.click()};
-ACT.wipe=()=>{if(!confirm('همه اطلاعات پاک شود؟ (بهتر است قبلاً پشتیبان بگیرید)'))return;if(!confirm('مطمئن هستید؟ این کار برگشت ندارد.'))return;const s=S.settings;S=fresh();S.settings=s;save();toast('پاک شد');rerender()};
+ACT.wipe=()=>{if(!confirm('همه اطلاعات پاک شود؟ (بهتر است قبلاً پشتیبان بگیرید)'))return;if(!confirm('مطمئن هستید؟ این کار برگشت ندارد.'))return;const s=S.settings;S=fresh();S.settings=s;IDB.set('snaps',null);save();toast('پاک شد');rerender()};
 ACT.sample=()=>{if(S.parties.length&&!confirm('داده نمونه به اطلاعات فعلی اضافه می‌شود. ادامه؟'))return;const day=864e5,now=Date.now(),R=x=>x*10;
   const mk2=n=>({id:uid(),name:n,mobile:'',nid:'',postal:'',address:''});const a=mk2('مهدی حسین‌آبادی'),b=mk2('حسین صفرآبادی'),c=mk2('رضا امیدی');a.mobile='09121234567';S.parties.push(a,b,c);
   const rice=[{id:uid(),name:'برنج حمزه',unit:'کیسه',price:R(2400000),catalog:true},{id:uid(),name:'برنج ته انباری طارم محلی',unit:'کیسه',price:R(3100000),catalog:true}];S.products.push(...rice);
@@ -544,8 +524,45 @@ ACT.sample=()=>{if(S.parties.length&&!confirm('داده نمونه به اطلا
   S.txs.push({id:uid(),type:'expense',date:now-day,partyId:'',amount:R(226000),method:'cash',accountId:S.accounts[0].id,desc:'ناهار',images:[],catId:S.cats[1].id});
   save();toast('داده نمونه اضافه شد');rerender()};
 
+/* ========= پشتیبان شبانه ========= */
+const NIGHT={day:t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},
+  async run(){const st=S.settings;if(st.nightly===false)return;const today=this.day(Date.now());if(st.lastNightly===today)return;
+    const data=JSON.stringify(S);st.lastNightly=today;st.lastNightlyAt=Date.now();
+    let snaps=await IDB.get('snaps')||[];snaps.unshift({t:Date.now(),data});snaps=snaps.slice(0,7);await IDB.set('snaps',snaps);
+    if(window.AndroidBridge){try{AndroidBridge.saveFile('ledger-auto-'+new Date().toISOString().slice(0,10)+'.json',data)}catch(e){}}
+    await IDB.set('db',S);if(document.getElementById('view')&&!document.getElementById('lock'))toast('پشتیبان شبانه گرفته شد')},
+  arm(){clearTimeout(this.tm);const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,5);this.tm=setTimeout(()=>{this.run().then(()=>this.arm())},m-n)}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AUTH.cred&&!document.getElementById('lock')){NIGHT.run();NIGHT.arm()}});
+ACT.nightTog=()=>{S.settings.nightly=S.settings.nightly===false;save();rerender()};
+ACT.snapList=async()=>{const sn=await IDB.get('snaps')||[];sheet(`<h3>نسخه‌های شبانه (۷ شب اخیر)</h3>${sn.map((x,i)=>`<div class="srow" data-act="snapRestore" data-i="${i}"><span class="grow">${jdate(x.t)} ${jtime(x.t)}</span><span class="mut">بازیابی</span></div>`).join('')||'<p class="mut">هنوز نسخه‌ای گرفته نشده</p>'}<p class="mut" style="font-size:12px;line-height:1.9">این نسخه‌ها داخل همین دستگاه هستند. برای ایمنی کامل، فایل پشتیبان را جای دیگری هم نگه دارید.</p>`)};
+ACT.snapRestore=async d=>{const sn=await IDB.get('snaps')||[],x=sn[+d.i];if(!x||!confirm('اطلاعات فعلی با این نسخه جایگزین شود؟'))return;const cid=S.settings.clientId;S={...fresh(),...JSON.parse(x.data)};S.settings={...S.settings,clientId:cid};save();closeSheet();toast('بازیابی شد');rerender()};
+
+/* ========= قفل ورود ========= */
+const AUTH={cred:null,
+  async hash(p,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')},
+  async make(u,p){const salt=crypto.getRandomValues(new Uint8Array(16));return{u:u.trim().toLowerCase(),salt:Array.from(salt),h:await this.hash(p,salt)}},
+  async check(u,p){const c=this.cred;if(!c||u.trim().toLowerCase()!==c.u)return false;return await this.hash(p,new Uint8Array(c.salt))===c.h},
+  show(done){const setup=!this.cred;let el=document.getElementById('lock');if(!el){el=document.createElement('div');el.id='lock';document.body.appendChild(el)}
+    el.innerHTML=`<div class="lbox"><img src="icon-192.png" width="72" height="72" style="border-radius:18px"><h2>${setup?'ساخت حساب کاربری':'ورود به دفتر حساب'}</h2>${setup?'<p class="mut" style="font-size:13px;line-height:1.9">یک نام کاربری و رمز انتخاب کنید. این رمز فقط روی همین دستگاه ذخیره می‌شود و هر بار باز کردن برنامه پرسیده می‌شود.</p>':''}
+    <input id="lu" placeholder="نام کاربری" autocomplete="username" autocapitalize="off" dir="ltr"><input id="lp" type="password" placeholder="رمز ورود" autocomplete="${setup?'new-password':'current-password'}" dir="ltr">${setup?'<input id="lp2" type="password" placeholder="تکرار رمز" autocomplete="new-password" dir="ltr">':''}
+    <div id="lerr"></div><button class="btn" id="lgo">${setup?'ساخت حساب و ورود':'ورود'}</button>${setup?'':'<a id="lforgot">رمز را فراموش کرده‌ام</a>'}</div>`;
+    const err=m=>{el.querySelector('#lerr').textContent=m};
+    const go=async()=>{const u=el.querySelector('#lu').value,p=el.querySelector('#lp').value;
+      if(setup){if(u.trim().length<3)return err('نام کاربری حداقل ۳ حرف باشد');if(p.length<4)return err('رمز حداقل ۴ کاراکتر باشد');if(p!==el.querySelector('#lp2').value)return err('تکرار رمز یکسان نیست');
+        this.cred=await this.make(u,p);await IDB.set('auth',this.cred)}
+      else if(!await this.check(u,p))return err('نام کاربری یا رمز اشتباه است');
+      el.remove();done()};
+    el.querySelector('#lgo').onclick=go;el.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+    const f=el.querySelector('#lforgot');if(f)f.onclick=async()=>{if(!confirm('برای ساخت رمز جدید، همه اطلاعات این دستگاه پاک می‌شود (اگر پشتیبان دارید بعداً بازیابی می‌کنید). ادامه می‌دهید؟'))return;if(!confirm('مطمئن هستید؟ این کار برگشت ندارد.'))return;await IDB.set('db',null);await IDB.set('auth',null);await IDB.set('snaps',null);S=fresh();this.cred=null;this.show(done)}}};
+ACT.lockNow=()=>{AUTH.show(()=>{})};
+ACT.chPass=()=>sheet(`<h3>تغییر نام کاربری / رمز</h3><div class="fld"><label>رمز فعلی</label><input id="cp0" type="password" dir="ltr"></div><div class="fld"><label>نام کاربری جدید</label><input id="cu1" dir="ltr" value="${esc(AUTH.cred.u)}"></div><div class="fld"><label>رمز جدید</label><input id="cp1" type="password" dir="ltr"></div><div id="cperr" style="color:#c33;min-height:20px;font-size:13px"></div><button class="btn" data-act="chPassGo">ذخیره</button>`);
+ACT.chPassGo=async()=>{const e=m=>{$('#cperr').textContent=m},p0=$('#cp0').value,u=$('#cu1').value,p=$('#cp1').value;
+  if(!await AUTH.check(AUTH.cred.u,p0))return e('رمز فعلی اشتباه است');if(u.trim().length<3)return e('نام کاربری حداقل ۳ حرف');if(p.length<4)return e('رمز جدید حداقل ۴ کاراکتر');
+  AUTH.cred=await AUTH.make(u,p);await IDB.set('auth',AUTH.cred);closeSheet();toast('ذخیره شد')};
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000&&AUTH.cred&&!document.getElementById('lock'))AUTH.show(()=>{});});
+
 /* ========= شروع ========= */
 (async()=>{await IDB.open();const d=await IDB.get('db');if(d)S={...fresh(),...d,settings:{...fresh().settings,...(d.settings||{})}};
-  history.replaceState({n:0},'');render();
+  history.replaceState({n:0},'');AUTH.cred=await IDB.get('auth')||null;await new Promise(r=>AUTH.show(r));render();NIGHT.run();NIGHT.arm();
   if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const due=S.parties.filter(p=>p.remind&&p.remind.date<=Date.now());if(due.length)setTimeout(()=>toast('🔔 '+fa(due.length)+' یادآور سررسید شده؛ آیکن زنگ را بزنید'),600)})();

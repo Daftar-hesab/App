@@ -221,3 +221,9 @@ svg.ic{flex:none;vertical-align:middle}
 .kp .w{gap:6px}.kp .gr{gap:6px}.kp .oc{gap:6px}.kp .oc button{min-height:30px;font-size:20px}
 .kp button.kx{height:30px;padding:0 12px;font-size:13px;background:#e4e6ee;border-radius:8px;flex:none}
 .kp button.ksave{width:100%;margin-top:8px;height:46px;background:#0a1d78;color:#fff;font-size:17px;border-radius:12px}
+
+#lock{position:fixed;inset:0;z-index:1000;background:linear-gradient(#17308f,#0a1d78);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock .lbox{background:#fff;border-radius:24px;padding:26px 22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}
+#lock .lbox img{align-self:center}#lock h2{margin:4px 0;font-size:20px}
+#lock input{border:1px solid #cfd3e0;border-radius:12px;padding:13px 14px;font:inherit;font-size:16px;text-align:center;outline:0;background:#f7f8fb}
+#lock #lerr{color:#c33;font-size:13px;min-height:18px}#lock a{color:#17308f;font-size:13px;padding:6px}
